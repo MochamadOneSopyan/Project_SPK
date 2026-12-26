@@ -2,10 +2,6 @@ from flask import Flask, render_template, request, redirect, url_for, send_file,
 import pandas as pd
 import numpy as np
 import io
-import matplotlib
-matplotlib.use('Agg') 
-import matplotlib.pyplot as plt
-import base64
 
 from core.models import init_db, Project, SessionLocal
 from core.engine import SMARTEngine, SMARTInput
@@ -17,16 +13,35 @@ app.secret_key = "smart_unpam_secret"
 init_db()
 engine = SMARTEngine()
 
-# Set Style Matplotlib agar Serasi dengan UI Modern (Bootstrap 5)
-plt.style.use('seaborn-v0_8-whitegrid' if 'seaborn-v0_8-whitegrid' in plt.style.available else 'default')
-plt.rcParams['font.family'] = 'sans-serif'
-plt.rcParams['font.size'] = 10
+def to_input(p_data):
+    return SMARTInput(
+        alternatives=p_data['alternatives'],
+        criteria=p_data['criteria'],
+        performance=np.array(p_data['performance']),
+        weights_raw=np.array(p_data['weights']),
+        types=p_data['types'],
+        weight_method=p_data.get('weight_method', 'direct')
+    )
+
+def summarize(p_data):
+    """Peringkat 1 dan cuplikan utilitas untuk daftar kasus. None kalau datanya belum bisa dihitung."""
+    try:
+        res = engine.calculate(to_input(p_data))
+    except (ValueError, IndexError, KeyError, TypeError):
+        return None
+    top = res['ranking_indices'][0]
+    return {
+        "top": p_data['alternatives'][top],
+        "score": res['final_scores'][top],
+        "preview": [row[:8] for row in res['utility_matrix'][:6]],
+    }
 
 @app.route('/')
 def index():
     with SessionLocal() as db:
         projects = db.query(Project).all()
-    return render_template('index.html', projects=projects)
+    summaries = {p.id: summarize(p.data_json) for p in projects}
+    return render_template('index.html', projects=projects, summaries=summaries)
 
 @app.route('/materi')
 def view_materi():
@@ -53,12 +68,12 @@ def create_project():
     
     with SessionLocal() as db:
         if db.query(Project).filter(Project.name == name).first():
-            flash("Nama proyek sudah digunakan!", "danger")
+            flash("Nama itu sudah dipakai. Pilih nama lain untuk kasus ini.", "danger")
         else:
             new_p = Project(name=name, description=desc, data_json=default_data)
             db.add(new_p)
             db.commit()
-            flash("Studi Kasus Baru Berhasil Dibuat!", "success")
+            flash("Kasus dibuat.", "success")
             
     return redirect(url_for('index'))
 
@@ -67,7 +82,7 @@ def view_project(id):
     with SessionLocal() as db:
         project = db.query(Project).get(id)
     if not project: 
-        flash("Proyek tidak ditemukan!", "danger")
+        flash("Kasus itu tidak ada, mungkin sudah dihapus.", "danger")
         return redirect(url_for('index'))
     return render_template('project.html', project=project, data=project.data_json)
 
@@ -96,14 +111,17 @@ def update_data(id):
         proj.data_json = updated_json
         db.commit()
         
-    flash("Konfigurasi Matriks Berhasil Diperbarui!", "success")
+    if request.form.get('next') == 'hasil':
+        return redirect(url_for('calculate_project', id=id))
+
+    flash("Nilai tersimpan.", "success")
     return redirect(url_for('view_project', id=id))
 
 @app.route('/project/<int:id>/upload', methods=['POST'])
 def upload_file(id):
     file = request.files.get('file')
     if not file or file.filename == '':
-        flash("Pilih file CSV atau Excel terlebih dahulu!", "danger")
+        flash("Pilih file CSV atau Excel dulu.", "danger")
         return redirect(url_for('view_project', id=id))
         
     try:
@@ -114,7 +132,8 @@ def upload_file(id):
         
         with SessionLocal() as db:
             proj = db.query(Project).get(id)
-            current_data = proj.data_json
+            # Salin dulu: mengubah dict yang sama tidak terdeteksi SQLAlchemy, jadi tidak tersimpan
+            current_data = dict(proj.data_json)
             current_data["criteria"] = criteria
             current_data["types"] = ["benefit"] * len(criteria)
             current_data["weights"] = [round(100.0 / len(criteria), 2)] * len(criteria)
@@ -124,7 +143,7 @@ def upload_file(id):
             proj.data_json = current_data
             db.commit()
             
-        flash("Data Berhasil Diimpor dari File!", "success")
+        flash("Data dari file sudah masuk. Semua kriteria jadi benefit dengan bobot sama, jadi cek lagi tipe dan bobotnya.", "success")
     except Exception as e:
         flash(f"Gagal mengimpor file: {str(e)}", "danger")
         
@@ -136,48 +155,14 @@ def calculate_project(id):
         proj = db.query(Project).get(id)
     p_data = proj.data_json
     
-    inp = SMARTInput(
-        alternatives=p_data['alternatives'], 
-        criteria=p_data['criteria'],
-        performance=np.array(p_data['performance']), 
-        weights_raw=np.array(p_data['weights']),
-        types=p_data['types'], 
-        weight_method=p_data.get('weight_method', 'direct')
-    )
-    
+    inp = to_input(p_data)
     results = engine.calculate(inp)
-    
-    # Sensitivitas OAT (One-At-a-Time)
-    target_idx = 0 
-    w_vals, scores_history = engine.run_oat_sensitivity(inp, target_idx)
-    
-    # Modern Plotting Styling
-    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=120)
-    colors = plt.cm.tab10(np.linspace(0, 1, len(p_data['alternatives'])))
-    
-    for i, name in enumerate(p_data['alternatives']):
-        alt_scores = [step[i] for step in scores_history]
-        ax.plot(w_vals, alt_scores, marker='o', markersize=4, linewidth=2, label=name, color=colors[i])
-        
-    ax.set_title(f"Simulasi Variasi Bobot: {p_data['criteria'][target_idx]}", fontsize=11, fontweight='bold', pad=12)
-    ax.set_xlabel(f"Bobot {p_data['criteria'][target_idx]} (0.0 - 1.0)", fontsize=9, labelpad=8)
-    ax.set_ylabel("Skor Akhir V(a_i)", fontsize=9, labelpad=8)
-    ax.legend(title="Alternatif", bbox_to_anchor=(1.02, 1), loc='upper left', frameon=True, facecolor='#ffffff', edgecolor='#e2e8f0')
-    ax.grid(True, linestyle='--', alpha=0.5)
-    
-    # Remove top & right spines for cleaner modern look
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    
-    plt.tight_layout()
-    
-    img_buf = io.BytesIO()
-    plt.savefig(img_buf, format='png', bbox_inches='tight', transparent=False, facecolor='#ffffff')
-    img_buf.seek(0)
-    plt.close(fig)
-    
-    chart_base64 = base64.b64encode(img_buf.getvalue()).decode('utf-8')
-    return render_template('results.html', project=proj, data=p_data, res=results, chart=chart_base64)
+
+    # Sensitivitas OAT (One-At-a-Time) untuk setiap kriteria. Skor berubah lurus terhadap
+    # bobot, jadi cukup skor di bobot 0 dan 1; grafiknya digambar di static/js/hasil.js
+    sensitivity = [engine.run_oat_sensitivity(inp, k, steps=2)[1] for k in range(len(inp.criteria))]
+
+    return render_template('results.html', project=proj, data=p_data, res=results, sensitivity=sensitivity)
 
 @app.route('/project/<int:id>/export')
 def export_excel(id):
@@ -198,7 +183,7 @@ def delete_project(id):
         if proj:
             db.delete(proj)
             db.commit()
-            flash("Studi Kasus Berhasil Dihapus!", "warning")
+            flash("Kasus dihapus.", "warning")
     return redirect(url_for('index'))
 
 if __name__ == '__main__':

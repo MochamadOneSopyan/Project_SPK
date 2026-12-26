@@ -1,205 +1,114 @@
 {% extends 'base.html' %}
+{% block title %}Materi metode SMART{% endblock %}
+
+{# Pembantu MathML supaya rumus tampil tanpa internet #}
+{% macro f(a, b) %}<mfrac><mrow>{{ a|safe }}</mrow><mrow>{{ b|safe }}</mrow></mfrac>{% endmacro %}
+{% macro sub(a, b) %}<msub><mi>{{ a }}</mi><mrow>{{ b|safe }}</mrow></msub>{% endmacro %}
+{% macro ss(a, b, c) %}<msubsup><mi>{{ a }}</mi><mi>{{ b }}</mi><mi mathvariant="normal">{{ c }}</mi></msubsup>{% endmacro %}
+{% macro sum(a, b) %}<munderover><mo>∑</mo><mrow>{{ a|safe }}</mrow><mi>{{ b }}</mi></munderover>{% endmacro %}
+{% macro eq(isi, blok=true) %}<math{% if blok %} display="block"{% else %} displaystyle="true"{% endif %}>{{ isi|safe }}</math>{% endmacro %}
+{% set xij = sub('x', ('<mi>i</mi><mi>j</mi>'|safe)) %}
+{% set uij = sub('u', ('<mi>i</mi><mi>j</mi>'|safe)) %}
+{% set xmin = ss('x', 'j', 'min') %}
+{% set xmax = ss('x', 'j', 'max') %}
+{% set wj = sub('w', ('<mi>j</mi>'|safe)) %}
+{% set wk = sub('w', ('<mi>k</mi>'|safe)) %}
+{% set e = ('<mo>=</mo>'|safe) %}
+{% set m = ('<mo>−</mo>'|safe) %}
 
 {% block content %}
-<!-- Back Navigation & Header -->
-<div class="mb-4">
-    <a href="{{ url_for('index') }}" class="btn btn-sm btn-light border rounded-3 text-secondary fw-medium d-inline-flex align-items-center gap-2 mb-3">
-        <i class="fa-solid fa-arrow-left fs-6"></i>
-        <span>Kembali ke Dashboard</span>
-    </a>
-    <div class="d-flex align-items-center gap-3">
-        <div class="d-flex align-items-center justify-content-center bg-info-subtle text-info rounded-3 p-3" style="width: 52px; height: 52px;">
-            <i class="fa-solid fa-book-open-reader fs-3"></i>
-        </div>
-        <div>
-            <h3 class="fw-bold text-dark mb-1">Materi & Formula Metode SMART</h3>
-            <p class="text-muted mb-0 small">Panduan lengkap formulasi matematika danLANDASAN Teori Simple Multi-Attribute Rating Technique.</p>
-        </div>
+<div class="head">
+    <div>
+        <h1>Materi metode SMART</h1>
+        <p class="lead">Rumus dan contoh hitung Simple Multi-Attribute Rating Technique, sesuai urutan yang dipakai aplikasi ini.</p>
     </div>
 </div>
 
-<!-- Main Content Card -->
-<div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mb-5">
-    
-    <!-- Section 1 -->
-    <section class="mb-5">
-        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-            <span class="badge bg-primary rounded-pill px-3 py-2 font-monospace">01</span>
-            <h5 class="fw-bold text-dark mb-0">Landasan Multi-Attribute Utility Theory (MAUT)</h5>
-        </div>
-        <p class="text-secondary leading-relaxed">
-            Berdasarkan rumusan dasar teori utilitas multi-atribut, preferensi skor total $V(a_i)$ dari sebuah alternatif dihitung menggunakan agregasi perkalian antara bobot kriteria dan nilai utilitasnya:
-        </p>
-        
-        <div class="formula-box my-4 p-4 bg-light rounded-4 text-center border position-relative overflow-hidden">
-            <div class="position-absolute top-0 start-0 bg-primary h-100" style="width: 4px;"></div>
-            <div class="fs-4 text-dark font-monospace mb-0">
-                $$V(a_i) = \sum_{j=1}^{n} w_j \cdot u_j(x_{ij})$$
+<div class="materi">
+    <nav class="toc" aria-label="Daftar isi">
+        <a href="#maut"><i class="bub" aria-hidden="true">1</i>Skor total</a>
+        <a href="#utilitas"><i class="bub" aria-hidden="true">2</i>Utilitas linear</a>
+        <a href="#bobot"><i class="bub" aria-hidden="true">3</i>Bobot kriteria</a>
+        <a href="#oat"><i class="bub" aria-hidden="true">4</i>Sensitivitas OAT</a>
+    </nav>
+
+    <article>
+        <section id="maut">
+            <h2>Skor total dari Multi-Attribute Utility Theory (MAUT)</h2>
+            <p>Skor total sebuah alternatif adalah jumlah dari bobot setiap kriteria dikali nilai utilitasnya.</p>
+            <div class="rumus">{{ eq(('<mi>V</mi><mo>(</mo>'|safe) ~ sub('a',('<mi>i</mi>'|safe)) ~ ('<mo>)</mo>'|safe) ~ e ~ sum(('<mi>j</mi><mo>=</mo><mn>1</mn>'|safe),'n') ~ wj ~ ('<mo>·</mo>'|safe) ~ sub('u',('<mi>j</mi>'|safe)) ~ ('<mo>(</mo>'|safe) ~ xij ~ ('<mo>)</mo>'|safe)) }}</div>
+            <div class="contoh">
+                <h3>Contoh</h3>
+                <p>Vendor A punya utilitas Biaya 0.435 (bobot 0.171) dan utilitas Fitur 1.0 (bobot 0.257). Skor sementaranya:</p>
+                <p class="num">(0.171 × 0.435) + (0.257 × 1.0) = 0.074 + 0.257 = <b>0.331</b></p>
             </div>
-        </div>
+        </section>
 
-        <div class="alert alert-primary border-0 bg-primary-subtle text-primary-emphasis rounded-3 p-3 d-flex gap-3 align-items-start mb-0">
-            <i class="fa-solid fa-lightbulb fs-5 mt-1"></i>
-            <div class="small">
-                <strong class="d-block mb-1">Contoh Implementasi:</strong>
-                Jika Vendor A memiliki utilitas Biaya 0.435 (bobot 0.171) dan utilitas Fitur 1.0 (bobot 0.257), maka skor agregat sementaranya adalah: 
-                <span class="font-monospace fw-semibold">(0.171 × 0.435) + (0.257 × 1.0) = 0.074 + 0.257 = 0.331</span>.
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 2 -->
-    <section class="mb-5">
-        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-            <span class="badge bg-primary rounded-pill px-3 py-2 font-monospace">02</span>
-            <h5 class="fw-bold text-dark mb-0">Transformasi Utilitas Linear Skala $[0,1]$</h5>
-        </div>
-        <p class="text-secondary leading-relaxed">
-            Nilai asli performa harus dinormalisasi menjadi rentang 0 (terburuk) hingga 1 (terbaik). Caranya berbeda tergantung pada sifat kriteria:
-        </p>
-
-        <div class="row g-4 mt-1">
-            <!-- Benefit Criteria -->
-            <div class="col-md-6">
-                <div class="card h-100 border rounded-4 p-4 bg-body-tertiary">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill fw-semibold">
-                            <i class="fa-solid fa-arrow-trend-up me-1"></i> Kriteria Benefit
-                        </span>
-                        <small class="text-muted">Keuntungan</small>
-                    </div>
-                    <p class="text-muted small mb-3">Makin besar nilai asli, makin baik nilai utilitasnya.</p>
-                    
-                    <div class="bg-white p-3 rounded-3 border text-center my-2">
-                        $$u_{ij} = \frac{x_{ij} - x_{j}^{\min}}{x_{j}^{\max} - x_{j}^{\min}}$$
-                    </div>
-                    
-                    <hr class="my-3 text-border">
-                    <div class="small text-secondary">
-                        <strong class="text-dark d-block mb-1"><i class="fa-solid fa-circle-info me-1 text-success"></i> Contoh (Kemudahan Penggunaan):</strong>
-                        Min = 6, Max = 9. Jika skor Vendor A = 8.<br>
-                        <span class="font-monospace">$u = \frac{8 - 6}{9 - 6} = \frac{2}{3} =$ <strong class="text-success">0.667</strong></span>
-                    </div>
+        <section id="utilitas">
+            <h2>Mengubah nilai ke utilitas 0 sampai 1</h2>
+            <p>Nilai asli diubah ke rentang 0 (terburuk) sampai 1 (terbaik). Caranya tergantung sifat kriterianya.</p>
+            <div class="dua">
+                <div>
+                    <h3>Benefit, makin besar makin baik</h3>
+                    <div class="rumus">{{ eq(uij ~ e ~ f(xij ~ m ~ xmin, xmax ~ m ~ xmin)) }}</div>
+                    <p>Kemudahan penggunaan: min 6, maks 9, dan Vendor A bernilai 8.</p>
+                    <p>{{ eq(('<mi>u</mi>'|safe) ~ e ~ f(('<mn>8</mn>'|safe) ~ m ~ ('<mn>6</mn>'|safe), ('<mn>9</mn>'|safe) ~ m ~ ('<mn>6</mn>'|safe)) ~ e ~ f(('<mn>2</mn>'|safe),('<mn>3</mn>'|safe)) ~ e, false) }} <b class="num">0.667</b></p>
+                </div>
+                <div>
+                    <h3>Cost, makin kecil makin baik</h3>
+                    <div class="rumus">{{ eq(uij ~ e ~ f(xmax ~ m ~ xij, xmax ~ m ~ xmin)) }}</div>
+                    <p>Biaya: min 120, maks 350, dan harga Vendor A 250.</p>
+                    <p>{{ eq(('<mi>u</mi>'|safe) ~ e ~ f(('<mn>350</mn>'|safe) ~ m ~ ('<mn>250</mn>'|safe), ('<mn>350</mn>'|safe) ~ m ~ ('<mn>120</mn>'|safe)) ~ e ~ f(('<mn>100</mn>'|safe),('<mn>230</mn>'|safe)) ~ e, false) }} <b class="num">0.435</b></p>
                 </div>
             </div>
+        </section>
 
-            <!-- Cost Criteria -->
-            <div class="col-md-6">
-                <div class="card h-100 border rounded-4 p-4 bg-body-tertiary">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 rounded-pill fw-semibold">
-                            <i class="fa-solid fa-arrow-trend-down me-1"></i> Kriteria Cost
-                        </span>
-                        <small class="text-muted">Biaya / Beban</small>
-                    </div>
-                    <p class="text-muted small mb-3">Makin kecil nilai asli, makin baik nilai utilitasnya.</p>
-                    
-                    <div class="bg-white p-3 rounded-3 border text-center my-2">
-                        $$u_{ij} = \frac{x_{j}^{\max} - x_{ij}}{x_{j}^{\max} - x_{j}^{\min}}$$
-                    </div>
-                    
-                    <hr class="my-3 text-border">
-                    <div class="small text-secondary">
-                        <strong class="text-dark d-block mb-1"><i class="fa-solid fa-circle-info me-1 text-danger"></i> Contoh (Harga/Biaya):</strong>
-                        Min = 120, Max = 350. Jika Harga Vendor A = 250.<br>
-                        <span class="font-monospace">$u = \frac{350 - 250}{350 - 120} = \frac{100}{230} =$ <strong class="text-danger">0.435</strong></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 3 -->
-    <section class="mb-5">
-        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-            <span class="badge bg-primary rounded-pill px-3 py-2 font-monospace">03</span>
-            <h5 class="fw-bold text-dark mb-0">Metode Elicitasi & Normalisasi Bobot Kriteria ($w_j$)</h5>
-        </div>
-
-        <div class="d-flex flex-column gap-4 mt-3">
-            <!-- Method 1 -->
-            <div class="border rounded-4 p-4 bg-white shadow-xs">
-                <h6 class="fw-bold text-dark d-flex align-items-center gap-2 mb-2">
-                    <i class="fa-solid fa-sliders text-primary"></i>
-                    Direct Rating / Swing Weighting
-                </h6>
-                <p class="text-secondary small mb-3">Membagi input skala nilai dengan total nilai seluruh kriteria $\sum w_j = 1$.</p>
-                
-                <div class="bg-light p-3 rounded-3 border text-center mb-3">
-                    $$w_j = \frac{R_j}{\sum_{k=1}^{n} R_k}$$
-                </div>
-                
-                <div class="alert alert-secondary border-0 bg-light-subtle text-dark-emphasis rounded-3 p-3 mb-0 small">
-                    <strong>Contoh:</strong> Pengambil keputusan memberi rating {Biaya: 60, Fitur: 90}. Total = 150.<br>
-                    Bobot Biaya = <span class="font-monospace">$\frac{60}{150} =$ <strong>0.40</strong></span>, 
-                    Bobot Fitur = <span class="font-monospace">$\frac{90}{150} =$ <strong>0.60</strong></span>.
-                </div>
+        <section id="bobot">
+            <h2>Menentukan dan menormalkan bobot kriteria</h2>
+            <h3>Direct rating dan swing weighting</h3>
+            <p>Setiap angka dibagi jumlah seluruh angka, sehingga total bobot menjadi 1.</p>
+            <div class="rumus">{{ eq(wj ~ e ~ f(sub('R',('<mi>j</mi>'|safe)), sum(('<mi>k</mi><mo>=</mo><mn>1</mn>'|safe),'n') ~ sub('R',('<mi>k</mi>'|safe)))) }}</div>
+            <div class="contoh">
+                <h3>Contoh</h3>
+                <p>Biaya diberi 60 dan Fitur diberi 90, jadi totalnya 150.</p>
+                <p class="num">Biaya = 60 / 150 = <b>0.40</b><br>Fitur = 90 / 150 = <b>0.60</b></p>
             </div>
 
-            <!-- Method 2 -->
-            <div class="border rounded-4 p-4 bg-white shadow-xs">
-                <h6 class="fw-bold text-dark d-flex align-items-center gap-2 mb-2">
-                    <i class="fa-solid fa-ranking-star text-warning"></i>
-                    Rank Order Centroid (ROC)
-                </h6>
-                <p class="text-secondary small mb-3">Mengubah peringkat kepentingan ($k=1$ paling penting) menjadi bobot non-linear secara objektif.</p>
-                
-                <div class="bg-light p-3 rounded-3 border text-center mb-3">
-                    $$w_k = \frac{1}{n} \sum_{j=k}^{n} \frac{1}{j}$$
-                </div>
-                
-                <div class="alert alert-secondary border-0 bg-light-subtle text-dark-emphasis rounded-3 p-3 mb-0 small">
-                    <strong>Contoh (Jika ada 3 kriteria, $n=3$):</strong><br>
-                    • Peringkat 1 ($k=1$): <span class="font-monospace">$w_1 = \frac{1}{3} \times (\frac{1}{1} + \frac{1}{2} + \frac{1}{3}) =$ <strong>0.611</strong></span><br>
-                    • Peringkat 2 ($k=2$): <span class="font-monospace">$w_2 = \frac{1}{3} \times (\frac{1}{2} + \frac{1}{3}) =$ <strong>0.278</strong></span><br>
-                    • Peringkat 3 ($k=3$): <span class="font-monospace">$w_3 = \frac{1}{3} \times (\frac{1}{3}) =$ <strong>0.111</strong></span>
-                </div>
+            <h3>Rank Order Centroid (ROC)</h3>
+            <p>Urutan kepentingan diubah menjadi bobot. Peringkat <i>k</i> = 1 adalah yang paling penting.</p>
+            <div class="rumus">{{ eq(wk ~ e ~ f(('<mn>1</mn>'|safe),('<mi>n</mi>'|safe)) ~ sum(('<mi>j</mi><mo>=</mo><mi>k</mi>'|safe),'n') ~ f(('<mn>1</mn>'|safe),('<mi>j</mi>'|safe))) }}</div>
+            <div class="contoh">
+                <h3>Contoh dengan 3 kriteria</h3>
+                <p class="num">Peringkat 1 = 1/3 × (1/1 + 1/2 + 1/3) = <b>0.611</b><br>Peringkat 2 = 1/3 × (1/2 + 1/3) = <b>0.278</b><br>Peringkat 3 = 1/3 × (1/3) = <b>0.111</b></p>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Section 4 -->
-    <section class="mb-2">
-        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-            <span class="badge bg-primary rounded-pill px-3 py-2 font-monospace">04</span>
-            <h5 class="fw-bold text-dark mb-0">Analisis Sensitivitas OAT (One-At-a-Time)</h5>
-        </div>
-        <p class="text-secondary leading-relaxed">
-            Digunakan untuk menguji kekuatan (<em>robustness</em>) keputusan. Ketika bobot kriteria utama ($k$) diubah paksa ($w_k^{new}$), bobot kriteria lainnya ($j \neq k$) harus diredistribusikan secara proporsional menggunakan formula:
-        </p>
-        
-        <div class="formula-box my-4 p-4 bg-light rounded-4 text-center border position-relative overflow-hidden">
-            <div class="position-absolute top-0 start-0 bg-warning h-100" style="width: 4px;"></div>
-            <div class="fs-4 text-dark font-monospace mb-0">
-                $$w_j^{new} = w_j^{base} \cdot \frac{1 - w_k^{new}}{1 - w_k^{base}}$$
+        <section id="oat">
+            <h2>Analisis sensitivitas One-At-a-Time (OAT)</h2>
+            <p>Dipakai untuk menguji seberapa kokoh keputusan. Saat bobot satu kriteria <i>k</i> diubah, bobot kriteria lain dibagi ulang secara proporsional.</p>
+            <div class="rumus">{{ eq(ss('w','j','baru') ~ e ~ ss('w','j','asli') ~ ('<mo>·</mo>'|safe) ~ f(('<mn>1</mn>'|safe) ~ m ~ ss('w','k','baru'), ('<mn>1</mn>'|safe) ~ m ~ ss('w','k','asli'))) }}</div>
+            <div class="contoh">
+                <h3>Contoh</h3>
+                <p>Bobot Biaya awalnya 0.171 dan bobot Fitur 0.257. Kalau bobot Biaya dinaikkan menjadi 0.530, bobot Fitur menjadi:</p>
+                <p class="num">0.257 × (1 − 0.530) / (1 − 0.171) = 0.257 × 0.470 / 0.829 ≈ <b>0.146</b></p>
+                <p>Porsi Fitur mengecil karena porsi Biaya membesar, tetapi perbandingannya dengan kriteria lain tetap sama.</p>
             </div>
-        </div>
-
-        <div class="alert alert-warning border-0 bg-warning-subtle text-warning-emphasis rounded-3 p-3 d-flex gap-3 align-items-start mb-0">
-            <i class="fa-solid fa-triangle-exclamation fs-5 mt-1"></i>
-            <div class="small">
-                <strong class="d-block mb-1">Contoh Simulasi:</strong>
-                Awalnya bobot Biaya ($w_k^{base}$) = 0.171 dan bobot Fitur ($w_j^{base}$) = 0.257.<br>
-                Jika bobot Biaya dinaikkan menjadi 53% ($w_k^{new} = 0.530$), maka bobot Fitur yang baru:<br>
-                <span class="font-monospace fw-semibold">$w_j^{new} = 0.257 \times \frac{1 - 0.530}{1 - 0.171} = 0.257 \times \frac{0.470}{0.829} =$ <strong>0.145</strong></span><br>
-                <em class="text-muted d-block mt-1">(Porsi bobot fitur otomatis mengecil karena porsi biaya dibesarkan, namun rasio kepentingannya terhadap kriteria lain tetap stabil).</em>
-            </div>
-        </div>
-    </section>
-
+            <p>Coba langsung di bagian Uji bobot pada halaman hasil setiap <a href="{{ url_for('index') }}">studi kasus</a>.</p>
+        </section>
+    </article>
 </div>
+{% endblock %}
 
-<!-- MathJax Configuration & Script -->
+{% block scripts %}
 <script>
-    MathJax = {
-        tex: {
-            inlineMath: [['$', '$'], ['\\(', '\\)']],
-            displayMath: [['$$', '$$'], ['\\[', '\\]']]
-        },
-        svg: {
-            fontCache: 'global'
-        }
-    };
+    const tautan = new Map([...document.querySelectorAll('.toc a')].map((a) => [a.hash.slice(1), a]));
+    const bagian = [...document.querySelectorAll('.materi section')];
+    function tandai() {
+        const diDasar = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+        const kini = diDasar ? bagian.at(-1) : bagian.findLast((b) => b.getBoundingClientRect().top < 160) || bagian[0];
+        tautan.forEach((a, id) => id === kini.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    }
+    addEventListener('scroll', tandai, { passive: true });
+    tandai();
 </script>
-<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 {% endblock %}
