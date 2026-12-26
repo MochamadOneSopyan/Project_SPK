@@ -1,5 +1,5 @@
 /* Tema: Lembar Jawaban Komputer.
-   Yang tercetak di formulir memakai tinta magenta (--ink).
+   Yang tercetak di formulir memakai tinta electric blue (--ink).
    Yang diisi orang memakai pensil 2B (--lead). */
 
 @font-face {
@@ -12,11 +12,11 @@
 
 :root {
     --paper: #fff;
-    --tint: #fdf0f5;
-    --tint-2: #fadfe9;
-    --line: #eeb0c8;
-    --ink: #b8145a;
-    --ink-dark: #8f0d45;
+    --tint: #eff3ff;
+    --tint-2: #d8e2ff;
+    --line: #a8bcff;
+    --ink: #0a3cff;
+    --ink-dark: #0529bd;
     --lead: #24262b;
     --lead-2: #5b5e67;
     --grey: #c3c5cc;
@@ -130,7 +130,7 @@ input:disabled + .bub { border-color: var(--grey); }
 
 .dlg { width: min(520px, calc(100vw - 32px)); padding: 28px; border: 2px solid var(--ink); border-radius: 8px; color: var(--lead); }
 .dlg-sm { width: min(440px, calc(100vw - 32px)); }
-.dlg::backdrop { background: rgb(60 10 32 / .45); }
+.dlg::backdrop { background: rgb(5 15 60 / .45); }
 .dlg p { margin-top: 10px; }
 .dlg-act { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .field { display: block; margin-top: 18px; }
@@ -148,7 +148,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--ink); }
 input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus { outline: 2px solid var(--lead); outline-offset: -1px; border-color: var(--lead); }
 input[readonly] { background: var(--tint); color: var(--lead-2); }
 textarea { resize: vertical; }
-::placeholder { color: #85717a; opacity: 1; }
+::placeholder { color: #68708a; opacity: 1; }
 
 /* ---------- judul halaman ---------- */
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; margin-bottom: 32px; }

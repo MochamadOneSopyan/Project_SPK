@@ -40,7 +40,7 @@ File ini berfungsi sebagai jembatan utama (controller) yang mengontrol aliran da
 
 **Langkah 6: Tampilan web**
 
-Tampilannya bertema Lembar Jawaban Komputer (LJK): bagian formulir berwarna magenta, bagian yang diisi berwarna hitam pensil. CSS dan JavaScript ditulis sendiri di `static/`, dan font ikut disimpan di sana, jadi aplikasi bisa dibuka tanpa internet.
+Tampilannya bertema Lembar Jawaban Komputer (LJK): bagian formulir berwarna electric blue, bagian yang diisi berwarna hitam pensil. CSS dan JavaScript ditulis sendiri di `static/`, dan font ikut disimpan di sana, jadi aplikasi bisa dibuka tanpa internet.
 
 **Cara Menjalankan Aplikasi Web oleh Mahasiswa:**
 
