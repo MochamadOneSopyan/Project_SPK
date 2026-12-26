@@ -1,0 +1,11 @@
+{# Judul proyek dan perpindahan antara isi data dan hasil #}
+<div class="head head-proj">
+    <div>
+        <h1>{{ project.name }}</h1>
+        {% if (project.description or '')|trim %}<p class="lead clamp">{{ project.description|trim }}</p>{% endif %}
+    </div>
+    <nav class="steps" aria-label="Langkah">
+        <a href="{{ url_for('view_project', id=project.id) }}" {% if langkah == 1 %}aria-current="step"{% endif %}><i class="bub" aria-hidden="true">1</i>Isi nilai</a>
+        <a href="{{ url_for('calculate_project', id=project.id) }}" {% if langkah == 2 %}aria-current="step"{% endif %} data-ke-hasil><i class="bub" aria-hidden="true">2</i>Lihat hasil</a>
+    </nav>
+</div>

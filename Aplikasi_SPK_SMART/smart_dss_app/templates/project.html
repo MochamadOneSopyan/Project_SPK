@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Isi nilai: {{ project.name }}{% endblock %}
+
+{# Satu kolom kriteria. Dipakai untuk baris yang ada dan untuk kolom baru. #}
+{% macro kolom(nama='', tipe='benefit', bobot='') %}
+<th scope="col" class="crit">
+    <div class="crit-top">
+        <textarea name="criteria[]" rows="2" aria-label="Nama kriteria" placeholder="Nama kriteria" required>{{ nama }}</textarea>
+        <button type="button" class="x" data-hapus-kriteria aria-label="Hapus kriteria {{ nama }}" title="Hapus kriteria">×</button>
+    </div>
+    <div class="tipe" role="group" aria-label="Tipe kriteria">
+        <input type="hidden" name="types[]" value="{{ tipe }}">
+        <button type="button" data-tipe="benefit" aria-pressed="{{ 'true' if tipe == 'benefit' else 'false' }}" title="Makin besar nilainya, makin baik"><i class="bub" aria-hidden="true"></i>Benefit</button>
+        <button type="button" data-tipe="cost" aria-pressed="{{ 'true' if tipe == 'cost' else 'false' }}" title="Makin kecil nilainya, makin baik"><i class="bub" aria-hidden="true"></i>Cost</button>
+    </div>
+    <div class="bobot">
+        <input type="number" name="weights[]" value="{{ bobot }}" step="any" aria-label="Bobot" placeholder="Bobot" required>
+        <output class="num" aria-label="Bobot ternormalisasi"></output>
+    </div>
+</th>
+{% endmacro %}
+
+{% macro sel(nilai='') %}
+<td class="cell"><input type="number" name="perf[]" value="{{ '%g'|format(nilai) if nilai is number else nilai }}" step="any" aria-label="Nilai" placeholder="0" required></td>
+{% endmacro %}
+
+{% macro kepala_baris(nama='') %}
+<th scope="row" class="alt"><input type="text" name="alternatives[]" value="{{ nama }}" aria-label="Nama alternatif" placeholder="Nama alternatif" required></th>
+{% endmacro %}
+
+{% macro ekor_baris(nama='') %}
+<td class="act"><button type="button" class="x" data-hapus-alternatif aria-label="Hapus alternatif {{ nama }}" title="Hapus alternatif">×</button></td>
+{% endmacro %}
+
+{% block content %}
+{% set langkah = 1 %}
+{% include '_langkah.html' %}
+
+<div class="tools">
+    <form action="{{ url_for('upload_file', id=project.id) }}" method="POST" enctype="multipart/form-data" class="impor" id="formImpor">
+        <label class="btn">Impor CSV atau Excel
+            <input type="file" name="file" accept=".csv,.xlsx" required class="sr">
+        </label>
+        <span class="hint">Kolom pertama nama, kolom berikutnya nilai tiap kriteria.</span>
+    </form>
+    <a href="{{ url_for('export_excel', id=project.id) }}" class="btn">Unduh sebagai Excel</a>
+</div>
+
+{% set metode = data.get('weight_method', 'direct') %}
+<form action="{{ url_for('update_data', id=project.id) }}" method="POST" id="formMatriks">
+    <div class="setbar">
+        <label class="field field-row">
+            <span>Cara memberi bobot</span>
+            <select name="weight_method" id="metode">
+                <option value="direct" {% if metode == 'direct' %}selected{% endif %}>Direct rating (skala bebas)</option>
+                <option value="swing" {% if metode == 'swing' %}selected{% endif %}>Swing weighting (skala rentang)</option>
+                <option value="roc" {% if metode == 'roc' %}selected{% endif %}>ROC (urutan kepentingan)</option>
+                <option value="equal" {% if metode == 'equal' %}selected{% endif %}>Bobot sama rata</option>
+            </select>
+        </label>
+        <p class="hint" id="metodeHint" aria-live="polite"></p>
+        <fieldset class="mode" id="mode">
+            <legend class="sr">Cara mengisi nilai</legend>
+            <label><input type="radio" name="_mode" form="" value="bulat"><i class="bub" aria-hidden="true"></i>Bulatan 1–5</label>
+            <label><input type="radio" name="_mode" form="" value="angka"><i class="bub" aria-hidden="true"></i>Angka</label>
+        </fieldset>
+    </div>
+    <p class="hint mode-hint" id="modeHint" hidden>Bulatan hanya bisa dipakai kalau semua nilai berupa bilangan bulat 1 sampai 5.</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-label="Matriks nilai">
+        <table class="ljk" id="matriks">
+            <thead>
+                <tr>
+                    <th scope="col" class="alt corner">Alternatif</th>
+                    {% for c in data['criteria'] %}{{ kolom(c, data['types'][loop.index0], '%g'|format(data['weights'][loop.index0])) }}{% endfor %}
+                    <th class="act"><button type="button" class="add-col" id="tambahKriteria" aria-label="Tambah kriteria" title="Tambah kriteria">+</button></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alt in data['alternatives'] %}{% set r = loop.index0 %}
+                <tr>{{ kepala_baris(alt) }}{% for c in data['criteria'] %}{{ sel(data['performance'][r][loop.index0]) }}{% endfor %}{{ ekor_baris(alt) }}</tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="adders">
+        <button type="button" class="btn" id="tambahAlternatif">Tambah alternatif</button>
+        <button type="button" class="btn" id="tambahKriteria2">Tambah kriteria</button>
+    </div>
+
+    <div class="savebar">
+        <span class="hint" id="statusSimpan" aria-live="polite">Semua perubahan sudah tersimpan.</span>
+        <button type="submit" class="btn">Simpan</button>
+        <button type="submit" class="btn btn-ink" name="next" value="hasil">Simpan dan hitung</button>
+    </div>
+</form>
+
+<template id="tplKolom"><table><tbody><tr>{{ kolom() }}</tr></tbody></table></template>
+<template id="tplBaris"><table><tbody><tr>{{ kepala_baris() }}{{ ekor_baris() }}</tr></tbody></table></template>
+<template id="tplSel"><table><tbody><tr>{{ sel() }}</tr></tbody></table></template>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/matriks.js') }}"></script>{% endblock %}

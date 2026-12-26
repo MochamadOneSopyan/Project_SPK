@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Hasil: {{ project.name }}{% endblock %}
+
+{% set order = res['ranking_indices'] %}
+{% set scores = res['final_scores'] %}
+
+{% macro kepala(kriteria, tipe=none) %}
+<thead><tr><th scope="col" class="alt">Alternatif</th>
+    {% for c in kriteria %}<th scope="col">{{ c }}{% if tipe %}<small>{{ 'Benefit' if tipe[loop.index0] == 'benefit' else 'Cost' }}</small>{% endif %}</th>{% endfor %}
+    {{ caller() if caller }}
+</tr></thead>
+{% endmacro %}
+
+{% block content %}
+{% set langkah = 2 %}
+{% include '_langkah.html' %}
+
+<div class="hasil">
+    <section class="rank" aria-labelledby="judulRank">
+        <div class="rank-head">
+            <h2 id="judulRank"><span id="juara">{{ data['alternatives'][order[0]] }}</span> di peringkat 1</h2>
+            <p id="selisih">{% if order|length > 1 %}Skornya {{ "%.4f"|format(scores[order[0]]) }}, unggul {{ "%.4f"|format(scores[order[0]] - scores[order[1]]) }} dari {{ data['alternatives'][order[1]] }}.{% endif %}</p>
+        </div>
+        <ol class="ranks" id="ranks">
+            {% for idx in order %}
+            <li data-i="{{ idx }}">
+                <i class="bub pos">{{ loop.index }}</i>
+                <span class="who">{{ data['alternatives'][idx] }}<small class="move"></small></span>
+                <span class="bar" aria-hidden="true">{% for v in res['aggregation_matrix'][idx] %}<i data-k="{{ loop.index0 }}" style="width: {{ '%.3f'|format(v * 100) }}%"></i>{% endfor %}</span>
+                <span class="num score">{{ "%.4f"|format(scores[idx]) }}</span>
+            </li>
+            {% endfor %}
+        </ol>
+        <p class="hint">Panjang batang adalah skor akhir V(a), paling tinggi 1. Tiap potongan adalah sumbangan satu kriteria, dan yang berwarna adalah kriteria yang sedang diuji.</p>
+    </section>
+
+    {% if data['criteria']|length > 1 %}
+    <section class="uji" aria-labelledby="judulUji">
+        <h2 id="judulUji">Uji bobot</h2>
+        <p class="hint">Geser bobot satu kriteria. Bobot lainnya menyesuaikan secara proporsional (OAT), dan peringkat ikut berubah.</p>
+        <fieldset class="pilih">
+            <legend class="sr">Kriteria yang diuji</legend>
+            {% for c in data['criteria'] %}
+            <label><input type="radio" name="uji" value="{{ loop.index0 }}" {% if loop.first %}checked{% endif %}><i class="bub" aria-hidden="true"></i>{{ c }}</label>
+            {% endfor %}
+        </fieldset>
+        <div class="graf">
+            <svg id="graf" role="img" aria-label="Grafik skor setiap alternatif saat bobot kriteria diubah dari 0 sampai 100 persen"></svg>
+            <div class="tip" id="tip" hidden></div>
+        </div>
+        <input type="range" id="geser" min="0" max="1" step="0.005" aria-label="Bobot kriteria yang diuji">
+        <div class="uji-now">
+            <span>Bobot <b class="num" id="bobotKini"></b> <span id="bobotAsli"></span></span>
+            <button type="button" class="btn" id="kembalikan">Kembalikan</button>
+        </div>
+        <p class="stabil" id="stabil" aria-live="polite"></p>
+    </section>
+    {% endif %}
+</div>
+
+<section class="hitung" aria-labelledby="judulHitung">
+    <h2 id="judulHitung">Langkah perhitungan</h2>
+    <div class="tabs" role="tablist" aria-label="Langkah perhitungan">
+        {% for t in ['Matriks awal', 'Normalisasi bobot', 'Nilai utilitas', 'Agregasi'] %}
+        <button type="button" role="tab" id="tab{{ loop.index }}" aria-controls="panel{{ loop.index }}" aria-selected="{{ 'true' if loop.first else 'false' }}" {% if not loop.first %}tabindex="-1"{% endif %}><i class="bub" aria-hidden="true">{{ loop.index }}</i>{{ t }}</button>
+        {% endfor %}
+    </div>
+
+    <div role="tabpanel" id="panel1" aria-labelledby="tab1">
+        <p class="hint">Nilai asli setiap alternatif, X<sub>m×n</sub>.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Matriks awal"><table class="ljk baca">
+            {{ kepala(data['criteria'], data['types']) }}
+            <tbody>{% for alt in data['alternatives'] %}{% set r = loop.index0 %}
+                <tr><th scope="row" class="alt">{{ alt }}</th>{% for v in data['performance'][r] %}<td class="num">{{ '%g'|format(v) }}</td>{% endfor %}</tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    <div role="tabpanel" id="panel2" aria-labelledby="tab2" hidden>
+        <p class="hint">Bobot dibuat berjumlah 1 dengan cara <b>{{ {'direct': 'direct rating', 'swing': 'swing weighting', 'roc': 'ROC (Rank Order Centroid)', 'equal': 'bobot sama rata'}[data.get('weight_method', 'direct')] }}</b>.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Normalisasi bobot"><table class="ljk baca">
+            <thead><tr><th scope="col" class="alt">Kriteria</th><th scope="col">Tipe</th><th scope="col">{{ 'Urutan' if data.get('weight_method') == 'roc' else 'Bobot masukan' }}</th><th scope="col">Bobot ternormalisasi w<sub>j</sub></th></tr></thead>
+            <tbody>{% for c in data['criteria'] %}
+                <tr><th scope="row" class="alt">{{ c }}</th><td>{{ 'Benefit' if data['types'][loop.index0] == 'benefit' else 'Cost' }}</td><td class="num">{{ '%g'|format(data['weights'][loop.index0]) }}</td><td class="num strong">{{ "%.4f"|format(res['normalized_weights'][loop.index0]) }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    <div role="tabpanel" id="panel3" aria-labelledby="tab3" hidden>
+        <p class="hint">Nilai asli diubah ke skala 0 (terburuk) sampai 1 (terbaik), u<sub>ij</sub>. Makin penuh bulatannya, makin baik.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Nilai utilitas"><table class="ljk baca">
+            {{ kepala(data['criteria']) }}
+            <tbody>{% for alt in data['alternatives'] %}{% set r = loop.index0 %}
+                <tr><th scope="row" class="alt">{{ alt }}</th>{% for u in res['utility_matrix'][r] %}<td class="num"><i class="dot" style="--u: {{ '%.3f'|format(u) }}" aria-hidden="true"></i>{{ "%.4f"|format(u) }}</td>{% endfor %}</tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    <div role="tabpanel" id="panel4" aria-labelledby="tab4" hidden>
+        <p class="hint">Utilitas dikali bobot, w<sub>j</sub> · u<sub>ij</sub>, lalu dijumlahkan menjadi skor akhir.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Agregasi"><table class="ljk baca">
+            {% call kepala(data['criteria']) %}<th scope="col">Skor V(a<sub>i</sub>)</th>{% endcall %}
+            <tbody>{% for alt in data['alternatives'] %}{% set r = loop.index0 %}
+                <tr><th scope="row" class="alt">{{ alt }}</th>{% for v in res['aggregation_matrix'][r] %}<td class="num">{{ "%.4f"|format(v) }}</td>{% endfor %}<td class="num strong">{{ "%.4f"|format(scores[r]) }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </div>
+</section>
+
+<script type="application/json" id="dataHasil">{{ {
+    'alternatif': data['alternatives'], 'kriteria': data['criteria'], 'bobot': res['normalized_weights'],
+    'utilitas': res['utility_matrix'], 'urutan': order, 'sensitivitas': sensitivity
+}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/hasil.js') }}"></script>{% endblock %}

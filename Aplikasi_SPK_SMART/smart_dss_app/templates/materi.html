@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Materi metode SMART{% endblock %}
+
+{# Pembantu MathML supaya rumus tampil tanpa internet #}
+{% macro f(a, b) %}<mfrac><mrow>{{ a|safe }}</mrow><mrow>{{ b|safe }}</mrow></mfrac>{% endmacro %}
+{% macro sub(a, b) %}<msub><mi>{{ a }}</mi><mrow>{{ b|safe }}</mrow></msub>{% endmacro %}
+{% macro ss(a, b, c) %}<msubsup><mi>{{ a }}</mi><mi>{{ b }}</mi><mi mathvariant="normal">{{ c }}</mi></msubsup>{% endmacro %}
+{% macro sum(a, b) %}<munderover><mo>∑</mo><mrow>{{ a|safe }}</mrow><mi>{{ b }}</mi></munderover>{% endmacro %}
+{% macro eq(isi, blok=true) %}<math{% if blok %} display="block"{% else %} displaystyle="true"{% endif %}>{{ isi|safe }}</math>{% endmacro %}
+{% set xij = sub('x', ('<mi>i</mi><mi>j</mi>'|safe)) %}
+{% set uij = sub('u', ('<mi>i</mi><mi>j</mi>'|safe)) %}
+{% set xmin = ss('x', 'j', 'min') %}
+{% set xmax = ss('x', 'j', 'max') %}
+{% set wj = sub('w', ('<mi>j</mi>'|safe)) %}
+{% set wk = sub('w', ('<mi>k</mi>'|safe)) %}
+{% set e = ('<mo>=</mo>'|safe) %}
+{% set m = ('<mo>−</mo>'|safe) %}
+
+{% block content %}
+<div class="head">
+    <div>
+        <h1>Materi metode SMART</h1>
+        <p class="lead">Rumus dan contoh hitung Simple Multi-Attribute Rating Technique, sesuai urutan yang dipakai aplikasi ini.</p>
+    </div>
+</div>
+
+<div class="materi">
+    <nav class="toc" aria-label="Daftar isi">
+        <a href="#maut"><i class="bub" aria-hidden="true">1</i>Skor total</a>
+        <a href="#utilitas"><i class="bub" aria-hidden="true">2</i>Utilitas linear</a>
+        <a href="#bobot"><i class="bub" aria-hidden="true">3</i>Bobot kriteria</a>
+        <a href="#oat"><i class="bub" aria-hidden="true">4</i>Sensitivitas OAT</a>
+    </nav>
+
+    <article>
+        <section id="maut">
+            <h2>Skor total dari Multi-Attribute Utility Theory (MAUT)</h2>
+            <p>Skor total sebuah alternatif adalah jumlah dari bobot setiap kriteria dikali nilai utilitasnya.</p>
+            <div class="rumus">{{ eq(('<mi>V</mi><mo>(</mo>'|safe) ~ sub('a',('<mi>i</mi>'|safe)) ~ ('<mo>)</mo>'|safe) ~ e ~ sum(('<mi>j</mi><mo>=</mo><mn>1</mn>'|safe),'n') ~ wj ~ ('<mo>·</mo>'|safe) ~ sub('u',('<mi>j</mi>'|safe)) ~ ('<mo>(</mo>'|safe) ~ xij ~ ('<mo>)</mo>'|safe)) }}</div>
+            <div class="contoh">
+                <h3>Contoh</h3>
+                <p>Vendor A punya utilitas Biaya 0.435 (bobot 0.171) dan utilitas Fitur 1.0 (bobot 0.257). Skor sementaranya:</p>
+                <p class="num">(0.171 × 0.435) + (0.257 × 1.0) = 0.074 + 0.257 = <b>0.331</b></p>
+            </div>
+        </section>
+
+        <section id="utilitas">
+            <h2>Mengubah nilai ke utilitas 0 sampai 1</h2>
+            <p>Nilai asli diubah ke rentang 0 (terburuk) sampai 1 (terbaik). Caranya tergantung sifat kriterianya.</p>
+            <div class="dua">
+                <div>
+                    <h3>Benefit, makin besar makin baik</h3>
+                    <div class="rumus">{{ eq(uij ~ e ~ f(xij ~ m ~ xmin, xmax ~ m ~ xmin)) }}</div>
+                    <p>Kemudahan penggunaan: min 6, maks 9, dan Vendor A bernilai 8.</p>
+                    <p>{{ eq(('<mi>u</mi>'|safe) ~ e ~ f(('<mn>8</mn>'|safe) ~ m ~ ('<mn>6</mn>'|safe), ('<mn>9</mn>'|safe) ~ m ~ ('<mn>6</mn>'|safe)) ~ e ~ f(('<mn>2</mn>'|safe),('<mn>3</mn>'|safe)) ~ e, false) }} <b class="num">0.667</b></p>
+                </div>
+                <div>
+                    <h3>Cost, makin kecil makin baik</h3>
+                    <div class="rumus">{{ eq(uij ~ e ~ f(xmax ~ m ~ xij, xmax ~ m ~ xmin)) }}</div>
+                    <p>Biaya: min 120, maks 350, dan harga Vendor A 250.</p>
+                    <p>{{ eq(('<mi>u</mi>'|safe) ~ e ~ f(('<mn>350</mn>'|safe) ~ m ~ ('<mn>250</mn>'|safe), ('<mn>350</mn>'|safe) ~ m ~ ('<mn>120</mn>'|safe)) ~ e ~ f(('<mn>100</mn>'|safe),('<mn>230</mn>'|safe)) ~ e, false) }} <b class="num">0.435</b></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="bobot">
+            <h2>Menentukan dan menormalkan bobot kriteria</h2>
+            <h3>Direct rating dan swing weighting</h3>
+            <p>Setiap angka dibagi jumlah seluruh angka, sehingga total bobot menjadi 1.</p>
+            <div class="rumus">{{ eq(wj ~ e ~ f(sub('R',('<mi>j</mi>'|safe)), sum(('<mi>k</mi><mo>=</mo><mn>1</mn>'|safe),'n') ~ sub('R',('<mi>k</mi>'|safe)))) }}</div>
+            <div class="contoh">
+                <h3>Contoh</h3>
+                <p>Biaya diberi 60 dan Fitur diberi 90, jadi totalnya 150.</p>
+                <p class="num">Biaya = 60 / 150 = <b>0.40</b><br>Fitur = 90 / 150 = <b>0.60</b></p>
+            </div>
+
+            <h3>Rank Order Centroid (ROC)</h3>
+            <p>Urutan kepentingan diubah menjadi bobot. Peringkat <i>k</i> = 1 adalah yang paling penting.</p>
+            <div class="rumus">{{ eq(wk ~ e ~ f(('<mn>1</mn>'|safe),('<mi>n</mi>'|safe)) ~ sum(('<mi>j</mi><mo>=</mo><mi>k</mi>'|safe),'n') ~ f(('<mn>1</mn>'|safe),('<mi>j</mi>'|safe))) }}</div>
+            <div class="contoh">
+                <h3>Contoh dengan 3 kriteria</h3>
+                <p class="num">Peringkat 1 = 1/3 × (1/1 + 1/2 + 1/3) = <b>0.611</b><br>Peringkat 2 = 1/3 × (1/2 + 1/3) = <b>0.278</b><br>Peringkat 3 = 1/3 × (1/3) = <b>0.111</b></p>
+            </div>
+        </section>
+
+        <section id="oat">
+            <h2>Analisis sensitivitas One-At-a-Time (OAT)</h2>
+            <p>Dipakai untuk menguji seberapa kokoh keputusan. Saat bobot satu kriteria <i>k</i> diubah, bobot kriteria lain dibagi ulang secara proporsional.</p>
+            <div class="rumus">{{ eq(ss('w','j','baru') ~ e ~ ss('w','j','asli') ~ ('<mo>·</mo>'|safe) ~ f(('<mn>1</mn>'|safe) ~ m ~ ss('w','k','baru'), ('<mn>1</mn>'|safe) ~ m ~ ss('w','k','asli'))) }}</div>
+            <div class="contoh">
+                <h3>Contoh</h3>
+                <p>Bobot Biaya awalnya 0.171 dan bobot Fitur 0.257. Kalau bobot Biaya dinaikkan menjadi 0.530, bobot Fitur menjadi:</p>
+                <p class="num">0.257 × (1 − 0.530) / (1 − 0.171) = 0.257 × 0.470 / 0.829 ≈ <b>0.146</b></p>
+                <p>Porsi Fitur mengecil karena porsi Biaya membesar, tetapi perbandingannya dengan kriteria lain tetap sama.</p>
+            </div>
+            <p>Coba langsung di bagian Uji bobot pada halaman hasil setiap <a href="{{ url_for('index') }}">studi kasus</a>.</p>
+        </section>
+    </article>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const tautan = new Map([...document.querySelectorAll('.toc a')].map((a) => [a.hash.slice(1), a]));
+    const bagian = [...document.querySelectorAll('.materi section')];
+    function tandai() {
+        const diDasar = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+        const kini = diDasar ? bagian.at(-1) : bagian.findLast((b) => b.getBoundingClientRect().top < 160) || bagian[0];
+        tautan.forEach((a, id) => id === kini.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    }
+    addEventListener('scroll', tandai, { passive: true });
+    tandai();
+</script>
+{% endblock %}

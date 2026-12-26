@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Studi kasus, SMART DSS{% endblock %}
+
+{% block content %}
+<div class="head">
+    <div>
+        <h1>Studi kasus</h1>
+        <p class="lead">Setiap lembar berisi satu keputusan: siapa atau apa yang dinilai, dengan kriteria apa, dan siapa yang unggul.</p>
+    </div>
+    <button type="button" class="btn btn-ink" data-open="dlgBaru">Buat kasus baru</button>
+</div>
+
+{% if projects %}
+<ul class="sheets">
+    {% for p in projects %}
+    {% set s = summaries[p.id] %}
+    <li class="sheet">
+        <a class="sheet-main" href="{{ url_for('view_project', id=p.id) }}">
+            {% if s %}
+            <span class="print" aria-hidden="true" style="--n: {{ s.preview[0]|length }}">
+                {% for row in s.preview %}{% for u in row %}<i style="--u: {{ '%.2f'|format(u) }}"></i>{% endfor %}{% endfor %}
+            </span>
+            {% else %}
+            <span class="print print-empty" aria-hidden="true"></span>
+            {% endif %}
+            <span class="sheet-text">
+                <span class="sheet-name">{{ p.name }}</span>
+                <span class="sheet-desc">{{ (p.description or '')|trim or 'Belum ada deskripsi.' }}</span>
+                <span class="sheet-meta">{{ p.data_json['alternatives']|length }} alternatif dinilai dengan {{ p.data_json['criteria']|length }} kriteria</span>
+            </span>
+        </a>
+        <div class="sheet-side">
+            {% if s %}
+            <a class="lead-now" href="{{ url_for('calculate_project', id=p.id) }}">
+                <small>Peringkat 1</small>
+                <b>{{ s.top }}</b>
+                <span class="num">{{ "%.4f"|format(s.score) }}</span>
+            </a>
+            {% else %}
+            <span class="lead-now"><small>Belum bisa dihitung. Lengkapi datanya dulu.</small></span>
+            {% endif %}
+            <a class="link-del" href="{{ url_for('delete_project', id=p.id) }}"
+               data-tanya="Hapus studi kasus ini?" data-isi="“{{ p.name }}” beserta semua nilainya akan hilang dan tidak bisa dikembalikan." data-ya="Hapus kasus">Hapus<span class="sr"> {{ p.name }}</span></a>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+    <span class="print" aria-hidden="true" style="--n: 5">{% for i in range(25) %}<i style="--u: 0"></i>{% endfor %}</span>
+    <h2>Lembarnya masih kosong</h2>
+    <p>Buat studi kasus pertama. Contoh data beasiswa langsung terisi, jadi kamu tinggal menggantinya.</p>
+    <button type="button" class="btn btn-ink" data-open="dlgBaru">Buat kasus baru</button>
+</div>
+{% endif %}
+
+<dialog id="dlgBaru" class="dlg" aria-labelledby="dlgBaruJudul">
+    <form action="{{ url_for('create_project') }}" method="POST">
+        <h2 id="dlgBaruJudul">Buat kasus baru</h2>
+        <label class="field">
+            <span>Nama kasus</span>
+            <input type="text" name="name" placeholder="Contoh: Penerima beasiswa SMK 2026" required autocomplete="off">
+        </label>
+        <label class="field">
+            <span>Deskripsi <em>(boleh kosong)</em></span>
+            <textarea name="description" rows="4" placeholder="Contoh: Memilih 3 siswa kelas XI yang paling layak menerima beasiswa yayasan."></textarea>
+        </label>
+        <p class="hint">Lembar baru terisi contoh data beasiswa: 3 siswa dan 5 kriteria.</p>
+        <div class="dlg-act">
+            <button type="button" class="btn" data-close>Batal</button>
+            <button type="submit" class="btn btn-ink">Buat kasus</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
