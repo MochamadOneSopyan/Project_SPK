@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Back Navigation & Top Bar -->
+<div class="mb-4">
+    <a href="/project/{{ project.id }}" class="btn btn-sm btn-light border rounded-3 text-secondary fw-medium d-inline-flex align-items-center gap-2 mb-2">
+        <i class="fa-solid fa-arrow-left fs-6"></i>
+        <span>Kembali ke Matriks Data</span>
+    </a>
+    <h3 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+        <i class="fa-solid fa-chart-column text-primary fs-4"></i>
+        <span>Hasil Perangkingan SMART: {{ project.name }}</span>
+    </h3>
+    <p class="text-muted mb-0 small">Kalkulasi akhir, perankingan alternatif, dan analisis sensitivitas kestabilan keputusan.</p>
+</div>
+
+<!-- Navigation Tabs -->
+<ul class="nav nav-pills gap-2 mb-4 p-2 bg-white rounded-4 shadow-sm border" id="smartResultTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active rounded-3 fw-semibold px-3 py-2 d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#rankTab" type="button">
+            <i class="fa-solid fa-trophy text-warning"></i>
+            <span>1. Rekomendasi & Sensitivitas</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-3 fw-semibold px-3 py-2 d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#perfTab" type="button">
+            <i class="fa-solid fa-table-list text-info"></i>
+            <span>2. Matriks Awal</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-3 fw-semibold px-3 py-2 d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#weightTab" type="button">
+            <i class="fa-solid fa-scale-balanced text-primary"></i>
+            <span>3. Normalisasi Bobot</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-3 fw-semibold px-3 py-2 d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#utilityTab" type="button">
+            <i class="fa-solid fa-compass-drafting text-success"></i>
+            <span>4. Nilai Utilitas</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-3 fw-semibold px-3 py-2 d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#aggTab" type="button">
+            <i class="fa-solid fa-calculator text-danger"></i>
+            <span>5. Matriks Agregasi</span>
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content Wrapper -->
+<div class="tab-content" id="smartResultTabsContent">
+    
+    <!-- Tab 1: Rekomendasi & Sensitivitas -->
+    <div class="tab-pane fade show active" id="rankTab" role="tabpanel">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card p-4 h-100 border-0 shadow-sm rounded-4 bg-white d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-ranking-star text-primary"></i>
+                            <span>Tabel Rekomendasi Urutan</span>
+                        </h5>
+                        
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="bg-light border-bottom">
+                                    <tr>
+                                        <th class="text-center py-3 fw-bold text-dark" style="width: 20%;">Peringkat</th>
+                                        <th class="py-3 fw-bold text-dark">Nama Alternatif</th>
+                                        <th class="text-center py-3 fw-bold text-dark" style="width: 35%;">Skor Akhir $V(a_i)$</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for idx in res['ranking_indices'] %}
+                                    <tr class="{% if loop.first %}table-success-subtle{% endif %}">
+                                        <td class="text-center fw-bold">
+                                            {% if loop.first %}
+                                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 shadow-xs">
+                                                    <i class="fa-solid fa-medal fs-6"></i> Juara 1
+                                                </span>
+                                            {% elif loop.index == 2 %}
+                                                <span class="badge bg-secondary-subtle text-dark border rounded-pill px-3 py-1 fw-bold">
+                                                    2
+                                                </span>
+                                            {% elif loop.index == 3 %}
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-1 fw-bold">
+                                                    3
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted font-monospace fw-semibold">{{ loop.index }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="fw-bold text-dark">{{ data['alternatives'][idx] }}</td>
+                                        <td class="text-center fw-bold text-primary font-monospace fs-6">
+                                            {{ "%.4f"|format(res['final_scores'][idx]) }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info border-0 bg-info-subtle text-info-emphasis rounded-3 p-3 mt-4 mb-0 d-flex gap-3 align-items-start">
+                        <i class="fa-solid fa-circle-check fs-5 mt-1 text-info"></i>
+                        <div class="small">
+                            <strong class="d-block mb-1">Alternatif Terbaik:</strong>
+                            <span class="fw-bold text-dark">{{ res['ranked_alternatives'][0] }}</span> terpilih sebagai rekomendasi utama berdasarkan perolehan skor agregat utilitas linear tertinggi.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card p-4 h-100 border-0 shadow-sm rounded-4 bg-white">
+                    <h5 class="fw-bold text-dark mb-2 d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-danger"></i>
+                        <span>Analisis Kestabilan / Sensitivitas (OAT)</span>
+                    </h5>
+                    <p class="text-secondary small mb-4">
+                        Grafik simulasi kestabilan keputusan saat bobot kriteria pertama divariasikan dari 0.0 hingga 1.0 secara proporsional.
+                    </p>
+                    <div class="text-center bg-light p-3 rounded-4 border">
+                        <img src="data:image/png;base64,{{ chart }}" class="img-fluid rounded-3 shadow-xs" alt="Grafik Sensitivitas SMART">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 2: Matriks Awal -->
+    <div class="tab-pane fade" id="perfTab" role="tabpanel">
+        <div class="card p-4 border-0 shadow-sm rounded-4 bg-white">
+            <h5 class="fw-bold text-dark pb-2 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="fa-solid fa-table text-primary"></i>
+                <span>Matriks Keputusan Awal ($X_{m \times n}$)</span>
+            </h5>
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-hover text-center align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="align-middle fw-bold text-dark text-start ps-4 py-3" style="width: 25%;">Alternatif \ Kriteria</th>
+                            {% for c in data['criteria'] %}
+                            <th class="align-middle py-3 border-start">
+                                <span class="d-block fw-bold text-dark mb-1">{{ c }}</span>
+                                {% if data['types'][loop.index0] == 'benefit' %}
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-1 small">BENEFIT</span>
+                                {% else %}
+                                    <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-1 small">COST</span>
+                                {% endif %}
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alt in data['alternatives'] %}{% set r_idx = loop.index0 %}
+                        <tr>
+                            <td class="fw-bold text-dark text-start ps-4 p-3 bg-light-subtle">{{ alt }}</td>
+                            {% for c in data['criteria'] %}
+                            <td class="fw-medium text-secondary p-3 border-start font-monospace">{{ data['performance'][r_idx][loop.index0] }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 3: Normalisasi Bobot -->
+    <div class="tab-pane fade" id="weightTab" role="tabpanel">
+        <div class="card p-4 border-0 shadow-sm rounded-4 bg-white">
+            <h5 class="fw-bold text-dark pb-2 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="fa-solid fa-scale-balanced text-primary"></i>
+                <span>Transparansi Normalisasi Bobot Kriteria ($w_j$)</span>
+            </h5>
+            
+            <div class="alert alert-secondary border-0 bg-light-subtle text-dark-emphasis rounded-3 p-3 mb-4 d-flex align-items-center gap-2">
+                <i class="fa-solid fa-circle-info text-primary fs-5"></i>
+                <div>
+                    Metode Elicitasi Aktif: <strong class="text-uppercase text-primary font-monospace">{{ data.get('weight_method', 'direct') }}</strong>
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-hover text-center align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="fw-bold text-dark text-start ps-4 py-3">Kriteria Keputusan</th>
+                            <th class="fw-bold text-dark py-3">Karakteristik Tipe</th>
+                            <th class="fw-bold text-dark py-3">Input (Nilai/Peringkat)</th>
+                            <th class="fw-bold text-primary py-3 bg-primary-subtle border-start border-primary-subtle">Bobot Ternormalisasi ($w_j$)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in data['criteria'] %}
+                        <tr>
+                            <td class="fw-bold text-dark text-start ps-4 p-3">{{ c }}</td>
+                            <td class="text-uppercase fw-semibold text-secondary p-3">
+                                {% if data['types'][loop.index0] == 'benefit' %}
+                                    <span class="text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Benefit</span>
+                                {% else %}
+                                    <span class="text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Cost</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-medium text-dark p-3 font-monospace">{{ data['weights'][loop.index0] }}</td>
+                            <td class="text-primary fw-bold fs-6 p-3 bg-primary-subtle border-start border-primary-subtle font-monospace">
+                                {{ "%.4f"|format(res['normalized_weights'][loop.index0]) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 4: Nilai Utilitas -->
+    <div class="tab-pane fade" id="utilityTab" role="tabpanel">
+        <div class="card p-4 border-0 shadow-sm rounded-4 bg-white">
+            <h5 class="fw-bold text-dark pb-2 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="fa-solid fa-compass-drafting text-success"></i>
+                <span>Hasil Matriks Nilai Utilitas Linear ($u_{ij} \in [0,1]$)</span>
+            </h5>
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-hover text-center align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="fw-bold text-dark text-start ps-4 py-3" style="width: 25%;">Alternatif \ Kriteria</th>
+                            {% for c in data['criteria'] %}
+                            <th class="fw-bold text-dark py-3 border-start">{{ c }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alt in data['alternatives'] %}{% set r_idx = loop.index0 %}
+                        <tr>
+                            <td class="fw-bold text-dark text-start ps-4 p-3 bg-light-subtle">{{ alt }}</td>
+                            {% for c in data['criteria'] %}
+                            <td class="fw-medium text-secondary p-3 border-start font-monospace">
+                                {{ "%.4f"|format(res['utility_matrix'][r_idx][loop.index0]) }}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 5: Matriks Agregasi -->
+    <div class="tab-pane fade" id="aggTab" role="tabpanel">
+        <div class="card p-4 border-0 shadow-sm rounded-4 bg-white">
+            <h5 class="fw-bold text-dark pb-2 mb-3 border-bottom d-flex align-items-center gap-2">
+                <i class="fa-solid fa-calculator text-danger"></i>
+                <span>Matriks Agregasi Perkalian Bobot ($w_j \cdot u_{ij}$)</span>
+            </h5>
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-hover text-center align-middle mb-0">
+                    <thead class="bg-light border-bottom">
+                        <tr>
+                            <th class="fw-bold text-dark text-start ps-4 py-3" style="width: 20%;">Alternatif</th>
+                            {% for c in data['criteria'] %}
+                            <th class="fw-bold text-muted py-3 border-start">{{ c }}</th>
+                            {% endfor %}
+                            <th class="fw-bold text-success py-3 bg-success-subtle border-start border-success-subtle" style="width: 18%;">Total Skor $V(a_i)$</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for alt in data['alternatives'] %}{% set r_idx = loop.index0 %}
+                        <tr>
+                            <td class="fw-bold text-dark text-start ps-4 p-3 bg-light-subtle">{{ alt }}</td>
+                            {% for c in data['criteria'] %}
+                            <td class="fw-medium text-secondary p-3 border-start font-monospace">
+                                {{ "%.4f"|format(res['aggregation_matrix'][r_idx][loop.index0]) }}
+                            </td>
+                            {% endfor %}
+                            <td class="fw-bold text-success fs-5 p-3 bg-success-subtle border-start border-success-subtle font-monospace">
+                                {{ "%.4f"|format(res['final_scores'][r_idx]) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MathJax Configuration & Script -->
+<script>
+    MathJax = {
+        tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']]
+        },
+        svg: {
+            fontCache: 'global'
+        }
+    };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{% endblock %}
